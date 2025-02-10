@@ -1,3 +1,4 @@
+name: Macos
 on:
   push:
     branches:
