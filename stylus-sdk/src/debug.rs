@@ -29,6 +29,7 @@ macro_rules! console {
 }
 
 /// Prints to the console when executing in a debug environment. Otherwise does nothing.
+/// Note: when neede debug, add feature debug = ["stylus-sdk/debug"] in contract project's Cargo.toml
 #[cfg(not(feature = "debug"))]
 #[macro_export]
 macro_rules! console {

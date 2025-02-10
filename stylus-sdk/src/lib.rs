@@ -64,20 +64,16 @@ pub mod crypto;
 pub mod deploy;
 pub mod evm;
 pub mod host;
+pub mod hostio;
 pub mod methods;
 pub mod msg;
 pub mod prelude;
 pub mod storage;
+pub mod transient;
 pub mod tx;
 pub mod types;
 
 mod util;
-
-#[cfg(feature = "hostio")]
-pub mod hostio;
-
-#[cfg(not(feature = "hostio"))]
-mod hostio;
 
 use alloc::vec::Vec;
 

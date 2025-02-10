@@ -28,7 +28,7 @@ use alloy_primitives::{Address, U256};
 pub fn args(len: usize) -> Vec<u8> {
     let mut input = Vec::with_capacity(len);
     unsafe {
-        hostio::read_args(input.as_mut_ptr());
+        hostio::read_args(input.as_mut_ptr(), len);
         input.set_len(len);
     }
     input

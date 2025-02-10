@@ -326,9 +326,11 @@ impl CalldataAccess for TestVM {
 unsafe impl UnsafeDeploymentAccess for TestVM {
     unsafe fn create1(
         &self,
+        _value: *const u8,
         _code: *const u8,
         _code_len: usize,
-        _endowment: *const u8,
+        _data: *const u8,
+        _data_len: usize,
         _contract: *mut u8,
         _revert_data_len: *mut usize,
     ) {
@@ -336,9 +338,11 @@ unsafe impl UnsafeDeploymentAccess for TestVM {
     }
     unsafe fn create2(
         &self,
+        _value: *const u8,
         _code: *const u8,
         _code_len: usize,
-        _endowment: *const u8,
+        _data: *const u8,
+        _data_len: usize,
         _salt: *const u8,
         _contract: *mut u8,
         _revert_data_len: *mut usize,
@@ -473,10 +477,6 @@ impl AccountAccess for TestVM {
     }
 }
 
-impl MemoryAccess for TestVM {
-    fn pay_for_memory_grow(&self, _pages: u16) {}
-}
-
 impl MessageAccess for TestVM {
     fn msg_reentrant(&self) -> bool {
         self.state.borrow().reentrant
@@ -500,16 +500,8 @@ impl MeteringAccess for TestVM {
         self.state.borrow().gas_left
     }
 
-    fn evm_ink_left(&self) -> u64 {
-        self.state.borrow().ink_left
-    }
-
     fn tx_gas_price(&self) -> U256 {
         self.state.borrow().tx_gas_price
-    }
-
-    fn tx_ink_price(&self) -> u32 {
-        self.state.borrow().tx_ink_price
     }
 }
 
@@ -624,8 +616,9 @@ impl DeploymentAccess for TestVM {
     #[cfg(feature = "reentrant")]
     unsafe fn deploy(
         &self,
+        _value: U256,
         code: &[u8],
-        _endowment: U256,
+        _data: &[u8],
         salt: Option<B256>,
         _cache_policy: stylus_core::deploy::CachePolicy,
     ) -> Result<Address, Vec<u8>> {
@@ -640,8 +633,9 @@ impl DeploymentAccess for TestVM {
     #[cfg(not(feature = "reentrant"))]
     unsafe fn deploy(
         &self,
+        _value: U256,
         code: &[u8],
-        _endowment: U256,
+        _data: &[u8],
         salt: Option<B256>,
     ) -> Result<Address, Vec<u8>> {
         self.state
@@ -729,13 +723,14 @@ mod tests {
     fn test_mock_deploys() {
         let vm = TestVM::new();
         let code = vec![1, 2, 3, 4];
+        let data = vec![];
         let expected_address = Address::from([3u8; 20]);
 
         // Mock a successful deployment.
         vm.mock_deploy(code.clone(), None, Ok(expected_address));
 
         unsafe {
-            let result = vm.deploy(&code, U256::ZERO, None).unwrap();
+            let result = vm.deploy(U256::ZERO, &code, &data, None).unwrap();
             assert_eq!(result, expected_address);
         }
 
@@ -744,7 +739,7 @@ mod tests {
         vm.mock_deploy(code.clone(), None, Err(error_data.clone()));
 
         unsafe {
-            match vm.deploy(&code, U256::ZERO, None) {
+            match vm.deploy(U256::ZERO, &code, &data, None) {
                 Err(returned_data) => assert_eq!(returned_data, error_data),
                 _ => panic!("Expected deployment error"),
             }

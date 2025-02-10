@@ -53,3 +53,14 @@ wrap_hostio!(
     /// [`Block Numbers and Time`]: https://developer.arbitrum.io/time
     timestamp TIMESTAMP block_timestamp u64
 );
+
+/// Gets the hash of the block with the given number.
+pub fn block_hash(block_num: u64) -> Option<B256> {
+    let mut data = [0; 32];
+    let ret_code = unsafe { hostio::getBlockHash(block_num, data.as_mut_ptr()) };
+    if ret_code == 0 {
+        Some(B256::from(U256::from_be_bytes(data)))
+    } else {
+        None
+    }
+}

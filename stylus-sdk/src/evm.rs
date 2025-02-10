@@ -65,26 +65,9 @@ pub fn log<T: SolEvent>(event: T) {
     emit_log(&bytes, count);
 }
 
-/// This function exists to force the compiler to import this symbol.
-/// Calling it will unproductively consume gas.
-#[deprecated(
-    since = "0.8.0",
-    note = "Use the .vm() method available on Stylus contracts instead to access host environment methods"
-)]
-pub fn pay_for_memory_grow(pages: u16) {
-    unsafe { hostio::pay_for_memory_grow(pages) }
-}
-
 wrap_hostio!(
     /// Gets the amount of gas remaining. See [`Ink and Gas`] for more information on Stylus's compute pricing.
     ///
     /// [`Ink and Gas`]: https://docs.arbitrum.io/stylus/concepts/gas-metering
     gas_left evm_gas_left u64
-);
-
-wrap_hostio!(
-    /// Gets the amount of ink remaining. See [`Ink and Gas`] for more information on Stylus's compute pricing.
-    ///
-    /// [`Ink and Gas`]: https://docs.arbitrum.io/stylus/concepts/gas-metering
-    ink_left evm_ink_left u64
 );
