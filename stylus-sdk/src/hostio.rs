@@ -677,7 +677,7 @@ vm_hooks! {
     ///
     /// # Safety
     /// This function uses raw pointers. The caller must ensure that the `result` pointer
-    /// is valid and points to a buffer of sufficient size (32 bytes for a chain ID).
+    /// is valid and points to a buffer of sufficient size (16 bytes for a chain ID).
     #[allow(non_snake_case)]
     pub fn getChainId(result: *mut u8);
 
@@ -972,6 +972,7 @@ vm_hooks! {
     #[allow(non_snake_case)]
     pub fn callDataCopy(dest: *mut u8, data_offset: i32, read_count: i32);
     /// Gets the size of the program calldata. The semantics are equivalent to that of the EVM's
+    /// [`CALLDATA_SIZE`] opcode.
     #[allow(non_snake_case)]
     pub fn getCallDataSize() -> i32;
 
