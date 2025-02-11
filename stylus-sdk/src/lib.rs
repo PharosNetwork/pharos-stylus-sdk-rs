@@ -79,3 +79,19 @@ use alloc::vec::Vec;
 
 /// Represents a contract invocation outcome.
 pub type ArbResult = Result<Vec<u8>, Vec<u8>>;
+
+/// Converts a `U256` value to a `u64`, saturating to `MAX` if the value is too large.
+#[macro_export]
+macro_rules! as_u64_saturated {
+    ($v:expr) => {
+        match $v.as_limbs() {
+            x => {
+                if (x[1] == 0) & (x[2] == 0) & (x[3] == 0) {
+                    x[0]
+                } else {
+                    u64::MAX
+                }
+            }
+        }
+    };
+}
