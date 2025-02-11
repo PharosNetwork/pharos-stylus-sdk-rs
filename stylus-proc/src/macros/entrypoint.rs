@@ -171,9 +171,7 @@ fn deploy_fn() -> syn::ItemFn {
     parse_quote! {
         #[cfg(target_arch = "wasm32")]
         #[no_mangle]
-        pub extern "C" fn deploy() {
-            let _status = user_entrypoint(false);
-        }
+        pub extern "C" fn deploy() {}
     }
 }
 
