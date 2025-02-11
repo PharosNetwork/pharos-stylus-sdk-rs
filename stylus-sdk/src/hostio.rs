@@ -25,6 +25,7 @@ assert_eq!(sender, msg::sender());
 "##
 )]
 
+use alloy_primitives::U256;
 use cfg_if::cfg_if;
 
 /// wrapper funcs to wrap hostapis
@@ -264,10 +265,10 @@ pub unsafe fn block_basefee(basefee: *mut u8) {
 /// # Safety
 pub unsafe fn chainid() -> u64 {
     unsafe {
-        let mut id = [0u8; 16];
+        let mut id = [0u8; 32];
         getChainId(id.as_mut_ptr());
-        let u128_id = u128::from_le_bytes(id);
-        u128_id as u64
+        let u256_id = U256::from_be_bytes(id);
+        as_u64_saturated!(u256_id)
     }
 }
 
@@ -445,14 +446,14 @@ pub unsafe fn create1(
     contract: *mut u8,
     revert_data_len: *mut usize,
 ) {
-    let zero_u128 = [0u8; 16];
+    let zero_u256 = [0u8; 32];
     let result = createContract(
         value,
         code,
         code_len as u32,
         data,
         data_len as u32,
-        zero_u128.as_ptr(),
+        zero_u256.as_ptr(),
         0,
         contract,
     );
@@ -1101,6 +1102,8 @@ pub(crate) use wrap_hostio;
 
 use core::cell::UnsafeCell;
 use core::mem::MaybeUninit;
+
+use crate::as_u64_saturated;
 
 /// Caches a value to avoid paying for hostio invocations.
 pub(crate) struct CachedOption<T: Copy> {
