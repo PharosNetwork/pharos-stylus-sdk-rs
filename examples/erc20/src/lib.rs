@@ -50,4 +50,3 @@ impl StylusTestToken {
         Ok(())
     }
 }
-

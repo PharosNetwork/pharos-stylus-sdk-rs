@@ -93,15 +93,15 @@ where
 //    if no value is received in the transaction. It is implicitly payable.
 //  - Fallback is called when no other function matches a selector. If a receive function is not
 //    defined, then calls with no input calldata will be routed to the fallback function.
-pub fn router_entrypoint<R, S>(input: alloc::vec::Vec<u8>, host: VM) -> ArbResult
+pub fn router_entrypoint<R, S>(input: alloc::vec::Vec<u8>, host: VM, deploy: bool) -> ArbResult
 where
     R: Router<S>,
     S: StorageType + TopLevelStorage + BorrowMut<R::Storage> + ValueDenier,
 {
     let mut storage = unsafe { S::new(U256::ZERO, 0, host) };
 
-    if input.is_empty() {
-        console!("no calldata provided");
+    if !deploy && input.len() < 4 {
+        console!("calldata too short: {}", hex::encode(input));
         if let Some(res) = R::receive(&mut storage) {
             return res.map(|_| Vec::new());
         }
@@ -112,14 +112,16 @@ where
         // Revert as no receive or fallback were defined.
         return Err(Vec::new());
     }
-
-    if input.len() >= 4 {
-        let selector = u32::from_be_bytes(TryInto::try_into(&input[..4]).unwrap());
-        if let Some(res) = R::route(&mut storage, selector, &input[4..]) {
-            return res;
-        } else {
-            console!("unknown method selector: {selector:08x}");
-        }
+    let selector = if deploy {
+        0
+    } else {
+        u32::from_be_bytes(TryInto::try_into(&input[..4]).unwrap())
+    };
+    let remaining_input = if deploy { &input } else { &input[4..] };
+    if let Some(res) = R::route(&mut storage, selector, remaining_input) {
+        return res;
+    } else {
+        console!("unknown method selector: {selector:08x}");
     }
 
     // Try fallback function.
