@@ -51,6 +51,9 @@ cfg_if::cfg_if! {
             fn read_args(&self, len: usize) -> Vec<u8> {
                 self.0.read_args(len)
             }
+            fn read_args_len(&self) -> usize {
+                self.0.read_args_len()
+            }
             #[inline]
             fn read_return_data(&self, offset: usize, size: Option<usize>) -> Vec<u8> {
                 self.0.read_return_data(offset, size)
@@ -69,25 +72,29 @@ cfg_if::cfg_if! {
             #[inline]
             unsafe fn create1(
                 &self,
+                value: *const u8,
                 code: *const u8,
                 code_len: usize,
-                endowment: *const u8,
+                data: *const u8,
+                data_len: usize,
                 contract: *mut u8,
                 revert_data_len: *mut usize,
             ) {
-                self.0.create1(code, code_len, endowment, contract, revert_data_len)
+                self.0.create1(value, code, code_len, data, data_len, contract, revert_data_len)
             }
             #[inline]
             unsafe fn create2(
                 &self,
+                value: *const u8,
                 code: *const u8,
                 code_len: usize,
-                endowment: *const u8,
+                data: *const u8,
+                data_len: usize,
                 salt: *const u8,
                 contract: *mut u8,
                 revert_data_len: *mut usize,
             ) {
-                self.0.create2(code, code_len, endowment, salt, contract, revert_data_len)
+                self.0.create2(value, code, code_len, data, data_len, salt, contract, revert_data_len)
             }
         }
 
@@ -221,16 +228,8 @@ cfg_if::cfg_if! {
                 self.0.evm_gas_left()
             }
             #[inline]
-            fn evm_ink_left(&self) -> u64 {
-                self.0.evm_ink_left()
-            }
-            #[inline]
             fn tx_gas_price(&self) -> U256 {
                 self.0.tx_gas_price()
-            }
-            #[inline]
-            fn tx_ink_price(&self) -> u32 {
-                self.0.tx_ink_price()
             }
         }
         impl CallAccess for VM {
@@ -288,22 +287,24 @@ cfg_if::cfg_if! {
             #[cfg(feature = "reentrant")]
             unsafe fn deploy(
                 &self,
+                value: U256,
                 code: &[u8],
-                endowment: U256,
+                data: &[u8],
                 salt: Option<B256>,
                 cache_policy: CachePolicy,
             ) -> Result<Address, Vec<u8>> {
-                self.0.deploy(code, endowment, salt, cache_policy)
+                self.0.deploy(value, code, data, salt, cache_policy)
             }
             #[inline]
             #[cfg(not(feature = "reentrant"))]
             unsafe fn deploy(
                 &self,
+                value: U256,
                 code: &[u8],
-                endowment: U256,
+                data: &[u8],
                 salt: Option<B256>,
             ) -> Result<Address, Vec<u8>> {
-                self.0.deploy(code, endowment, salt)
+                self.0.deploy(value, code, data, salt)
             }
         }
         impl LogAccess for VM {
@@ -367,6 +368,9 @@ impl CalldataAccess for WasmVM {
             input.set_len(len);
         }
         input
+    }
+    fn read_args_len(&self) -> usize {
+        unsafe { hostio::getCallDataSize() as usize }
     }
     fn read_return_data(&self, offset: usize, size: Option<usize>) -> Vec<u8> {
         let size = size.unwrap_or_else(|| self.return_data_size().saturating_sub(offset));

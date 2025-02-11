@@ -14,3 +14,6 @@ clippy:
 
 fix:
 	cargo clippy --workspace --all-features --benches --examples --tests --fix --allow-dirty
+
+test:
+	cargo test -r --all

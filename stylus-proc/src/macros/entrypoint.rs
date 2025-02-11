@@ -29,6 +29,8 @@ struct Entrypoint {
     kind: EntrypointKind,
     mark_used_fn: syn::ItemFn,
     user_entrypoint_fn: syn::ItemFn,
+    call_fn: syn::ItemFn,
+    deploy_fn: syn::ItemFn,
 }
 impl Parse for Entrypoint {
     fn parse(input: ParseStream) -> syn::Result<Self> {
@@ -48,6 +50,8 @@ impl Parse for Entrypoint {
         Ok(Self {
             user_entrypoint_fn: user_entrypoint_fn(kind.entrypoint_fn_name()),
             mark_used_fn: mark_used_fn(),
+            call_fn: call_fn(),
+            deploy_fn: deploy_fn(),
             kind,
         })
     }
@@ -58,6 +62,8 @@ impl ToTokens for Entrypoint {
         self.kind.to_tokens(tokens);
         self.mark_used_fn.to_tokens(tokens);
         self.user_entrypoint_fn.to_tokens(tokens);
+        self.call_fn.to_tokens(tokens);
+        self.deploy_fn.to_tokens(tokens);
     }
 }
 
@@ -126,8 +132,8 @@ fn top_level_storage_impl(item: &syn::ItemStruct) -> syn::ItemImpl {
 
 fn struct_entrypoint_fn(name: &Ident) -> syn::ItemFn {
     parse_quote! {
-        fn #STRUCT_ENTRYPOINT_FN(input: alloc::vec::Vec<u8>, host: stylus_sdk::host::VM) -> stylus_sdk::ArbResult {
-            stylus_sdk::abi::router_entrypoint::<#name, #name>(input, host)
+        fn #STRUCT_ENTRYPOINT_FN(input: alloc::vec::Vec<u8>, host: stylus_sdk::host::VM, deploy: bool) -> stylus_sdk::ArbResult {
+            stylus_sdk::abi::router_entrypoint::<#name, #name>(input, host, false)
         }
     }
 }
@@ -151,22 +157,46 @@ fn mark_used_fn() -> syn::ItemFn {
     }
 }
 
+fn call_fn() -> syn::ItemFn {
+    parse_quote! {
+        #[cfg(target_arch = "wasm32")]
+        #[no_mangle]
+        pub extern "C" fn call() {
+            let _status = user_entrypoint(false);
+        }
+    }
+}
+
+fn deploy_fn() -> syn::ItemFn {
+    parse_quote! {
+        #[cfg(target_arch = "wasm32")]
+        #[no_mangle]
+        pub extern "C" fn deploy() {
+            let _status = user_entrypoint(false);
+        }
+    }
+}
+
 fn user_entrypoint_fn(user_fn: Ident) -> syn::ItemFn {
     let deny_reentrant = deny_reentrant();
     parse_quote! {
         #[cfg(target_arch = "wasm32")]
         #[no_mangle]
-        pub extern "C" fn user_entrypoint(len: usize) -> usize {
+        extern "C" fn user_entrypoint(deploy: bool) -> usize {
             let host = stylus_sdk::host::VM(stylus_sdk::host::WasmVM{});
             #deny_reentrant
-
+            let len = host.read_args_len();
             let input = host.read_args(len);
-            let (data, status) = match #user_fn(input, host.clone()) {
+            let (data, status) = match #user_fn(input, host.clone(), deploy) {
                 Ok(data) => (data, 0),
                 Err(data) => (data, 1),
             };
             host.flush_cache(false /* do not clear */);
-            host.write_result(&data);
+            if status == 0 {
+                stylus_sdk::contract::output(&data);
+            } else {
+                stylus_sdk::contract::revert(&data);
+            }
             status
         }
     }

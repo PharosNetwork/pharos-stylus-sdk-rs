@@ -312,6 +312,9 @@ impl CalldataAccess for TestVM {
     fn read_args(&self, _len: usize) -> Vec<u8> {
         unimplemented!("read_args not yet implemented for TestVM")
     }
+    fn read_args_len(&self) -> usize {
+        unimplemented!("read_args_len not yet implemented for TestVM")
+    }
     fn read_return_data(&self, _offset: usize, _size: Option<usize>) -> Vec<u8> {
         unimplemented!("read_return_data not yet implemented for TestVM")
     }

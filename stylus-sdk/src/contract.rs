@@ -34,6 +34,15 @@ pub fn args(len: usize) -> Vec<u8> {
     input
 }
 
+/// Reads the invocation's calldata length.
+#[deprecated(
+    since = "0.8.0",
+    note = "Use the .vm() method available on Stylus contracts instead to access host environment methods"
+)]
+pub fn args_len() -> usize {
+    unsafe { hostio::getCallDataSize() as usize }
+}
+
 /// Writes the contract's return data.
 /// The [`entrypoint`](macro@stylus_proc::entrypoint) macro uses this under the hood.
 #[deprecated(
@@ -42,8 +51,17 @@ pub fn args(len: usize) -> Vec<u8> {
 )]
 pub fn output(data: &[u8]) {
     unsafe {
-        hostio::write_result(data.as_ptr(), data.len());
+        hostio::finish(data.as_ptr(), data.len() as i32);
     }
+}
+
+#[deprecated(
+    since = "0.8.0",
+    note = "Use the .vm() method available on Stylus contracts instead to access host environment methods"
+)]
+/// Writes the contract's revert return data.
+pub fn revert(data: &[u8]) {
+    unsafe { hostio::revert(data.as_ptr(), data.len() as i32) }
 }
 
 /// Copies the bytes of the last EVM call or deployment return result.

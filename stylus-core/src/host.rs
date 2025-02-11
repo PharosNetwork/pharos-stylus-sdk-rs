@@ -73,6 +73,9 @@ pub trait CalldataAccess {
     ///
     /// [`CALLDATA_COPY`]: https://www.evm.codes/#37
     fn read_args(&self, len: usize) -> Vec<u8>;
+
+    /// Reads the program calldata length.
+    fn read_args_len(&self) -> usize;
     /// Copies the bytes of the last EVM call or deployment return result. Does not revert if out of
     /// bounds, but rather copies the overlapping portion. The semantics are otherwise equivalent
     /// to that of the EVM's [`RETURN_DATA_COPY`] opcode.
