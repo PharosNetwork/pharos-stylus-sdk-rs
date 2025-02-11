@@ -1,9 +1,14 @@
-name: linux
+name: Linux
 on:
   push:
     branches:
-      - stylus
+      - main
+    tags:
+      - '*'
   pull_request:
+    branches:
+      - main
+    types: [synchronize, opened, reopened, converted_to_draft, ready_for_review]
   workflow_dispatch:
 
 jobs:

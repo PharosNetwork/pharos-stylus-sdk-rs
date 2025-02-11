@@ -196,13 +196,6 @@ cfg_if::cfg_if! {
             }
         }
 
-        impl MemoryAccess for VM {
-            #[inline]
-            fn pay_for_memory_grow(&self, pages: u16) {
-                self.0.pay_for_memory_grow(pages)
-            }
-        }
-
         impl MessageAccess for VM {
             #[inline]
             fn msg_reentrant(&self) -> bool {
@@ -370,7 +363,7 @@ impl CalldataAccess for WasmVM {
     fn read_args(&self, len: usize) -> Vec<u8> {
         let mut input = Vec::with_capacity(len);
         unsafe {
-            hostio::read_args(input.as_mut_ptr());
+            hostio::read_args(input.as_mut_ptr(), len);
             input.set_len(len);
         }
         input
@@ -402,24 +395,45 @@ impl CalldataAccess for WasmVM {
 unsafe impl UnsafeDeploymentAccess for WasmVM {
     unsafe fn create1(
         &self,
+        value: *const u8,
         code: *const u8,
         code_len: usize,
-        endowment: *const u8,
+        data: *const u8,
+        data_len: usize,
         contract: *mut u8,
         revert_data_len: *mut usize,
     ) {
-        hostio::create1(code, code_len, endowment, contract, revert_data_len);
+        hostio::create1(
+            value,
+            code,
+            code_len,
+            data,
+            data_len,
+            contract,
+            revert_data_len,
+        );
     }
     unsafe fn create2(
         &self,
+        value: *const u8,
         code: *const u8,
         code_len: usize,
-        endowment: *const u8,
+        data: *const u8,
+        data_len: usize,
         salt: *const u8,
         contract: *mut u8,
         revert_data_len: *mut usize,
     ) {
-        hostio::create2(code, code_len, endowment, salt, contract, revert_data_len);
+        hostio::create2(
+            value,
+            code,
+            code_len,
+            data,
+            data_len,
+            salt,
+            contract,
+            revert_data_len,
+        );
     }
 }
 
@@ -529,13 +543,6 @@ impl AccountAccess for WasmVM {
 }
 
 #[allow(deprecated)]
-impl MemoryAccess for WasmVM {
-    fn pay_for_memory_grow(&self, pages: u16) {
-        evm::pay_for_memory_grow(pages)
-    }
-}
-
-#[allow(deprecated)]
 impl MessageAccess for WasmVM {
     fn msg_reentrant(&self) -> bool {
         msg::reentrant()
@@ -556,13 +563,7 @@ impl MeteringAccess for WasmVM {
     fn evm_gas_left(&self) -> u64 {
         evm::gas_left()
     }
-    fn evm_ink_left(&self) -> u64 {
-        evm::ink_left()
-    }
     fn tx_gas_price(&self) -> U256 {
         tx::gas_price()
-    }
-    fn tx_ink_price(&self) -> u32 {
-        tx::ink_price()
     }
 }

@@ -9,8 +9,9 @@ impl DeploymentAccess for WasmVM {
     #[cfg(feature = "reentrant")]
     unsafe fn deploy(
         &self,
+        value: U256,
         code: &[u8],
-        endowment: U256,
+        data: &[u8],
         salt: Option<B256>,
         cache_policy: stylus_core::deploy::CachePolicy,
     ) -> Result<Address, Vec<u8>> {
@@ -25,21 +26,25 @@ impl DeploymentAccess for WasmVM {
         let mut contract = Address::default();
         let mut revert_data_len: usize = 0;
 
-        let endowment: B256 = endowment.into();
+        let value: B256 = value.into();
         if let Some(salt) = salt {
             self.create2(
+                value.as_ptr(),
                 code.as_ptr(),
                 code.len(),
-                endowment.as_ptr(),
+                data.as_ptr(),
+                data.len(),
                 salt.as_ptr(),
                 contract.as_mut_ptr(),
                 &mut revert_data_len as *mut _,
             );
         } else {
             self.create1(
+                value.as_ptr(),
                 code.as_ptr(),
                 code.len(),
-                endowment.as_ptr(),
+                data.as_ptr(),
+                data.len(),
                 contract.as_mut_ptr(),
                 &mut revert_data_len as *mut _,
             );
@@ -52,28 +57,33 @@ impl DeploymentAccess for WasmVM {
     #[cfg(not(feature = "reentrant"))]
     unsafe fn deploy(
         &self,
+        value: U256,
         code: &[u8],
-        endowment: U256,
+        data: &[u8],
         salt: Option<B256>,
     ) -> Result<Address, Vec<u8>> {
         let mut contract = Address::default();
         let mut revert_data_len: usize = 0;
 
-        let endowment: B256 = endowment.into();
+        let value: B256 = value.into();
         if let Some(salt) = salt {
             self.create2(
+                value.as_ptr(),
                 code.as_ptr(),
                 code.len(),
-                endowment.as_ptr(),
+                data.as_ptr(),
+                data.len(),
                 salt.as_ptr(),
                 contract.as_mut_ptr(),
                 &mut revert_data_len as *mut _,
             );
         } else {
             self.create1(
+                value.as_ptr(),
                 code.as_ptr(),
                 code.len(),
-                endowment.as_ptr(),
+                data.as_ptr(),
+                data.len(),
                 contract.as_mut_ptr(),
                 &mut revert_data_len as *mut _,
             );

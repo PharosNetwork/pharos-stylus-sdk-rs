@@ -33,8 +33,9 @@ pub trait DeploymentAccess {
     /// For extra flexibility, this method does not clear the global storage cache.
     unsafe fn deploy(
         &self,
+        value: U256,
         code: &[u8],
-        endowment: U256,
+        data: &[u8],
         salt: Option<B256>,
         cache_policy: CachePolicy,
     ) -> Result<Address, Vec<u8>>;
@@ -52,8 +53,9 @@ pub trait DeploymentAccess {
     /// For extra flexibility, this method does not clear the global storage cache.
     unsafe fn deploy(
         &self,
+        value: U256,
         code: &[u8],
-        endowment: U256,
+        data: &[u8],
         salt: Option<B256>,
     ) -> Result<Address, Vec<u8>>;
 }

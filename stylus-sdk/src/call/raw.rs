@@ -146,16 +146,6 @@ where
         self
     }
 
-    /// Configures the amount of ink to supply.
-    /// Note: values are clipped to the amount of ink remaining.
-    /// See [`Ink and Gas`] for more information on Stylus's compute-pricing model.
-    ///
-    /// [`Ink and Gas`]: https://docs.arbitrum.io/stylus/concepts/gas-metering
-    pub fn ink(mut self, ink: u64) -> Self {
-        self.gas = Some(self.host.ink_to_gas(ink));
-        self
-    }
-
     /// Configures what portion of the return data to copy.
     /// Does not revert if out of bounds, but rather copies the overlapping portion.
     pub fn limit_return_data(mut self, offset: usize, size: usize) -> Self {

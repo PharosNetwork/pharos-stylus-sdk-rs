@@ -28,7 +28,6 @@ pub trait Host:
     + BlockAccess
     + ChainAccess
     + AccountAccess
-    + MemoryAccess
     + MessageAccess
     + MeteringAccess
     + CallAccess
@@ -123,11 +122,14 @@ pub unsafe trait UnsafeDeploymentAccess {
     /// This method should only be used in advanced cases when lowest-level access to create1 is required.
     /// Safe usage needs to consider reentrancy, storage aliasing, and cache flushing.
     /// utilize a [`RawDeploy`] struct instead for safety.
+    #[allow(clippy::too_many_arguments)]
     unsafe fn create1(
         &self,
+        value: *const u8,
         code: *const u8,
         code_len: usize,
-        endowment: *const u8,
+        data: *const u8,
+        data_len: usize,
         contract: *mut u8,
         revert_data_len: *mut usize,
     );
@@ -151,11 +153,14 @@ pub unsafe trait UnsafeDeploymentAccess {
     /// This method should only be used in advanced cases when lowest-level access to create2 is required.
     /// Safe usage needs to consider reentrancy, storage aliasing, and cache flushing.
     /// utilize a [`RawDeploy`] struct instead for safety.
+    #[allow(clippy::too_many_arguments)]
     unsafe fn create2(
         &self,
+        value: *const u8,
         code: *const u8,
         code_len: usize,
-        endowment: *const u8,
+        data: *const u8,
+        data_len: usize,
         salt: *const u8,
         contract: *mut u8,
         revert_data_len: *mut usize,
@@ -361,15 +366,6 @@ pub trait AccountAccess {
     fn code_hash(&self, account: Address) -> B256;
 }
 
-/// Provides the ability to pay for memory growth of a Stylus contract.
-pub trait MemoryAccess {
-    /// The `entrypoint!` macro handles importing this hostio, which is required if the
-    /// program's memory grows. Otherwise compilation through the `ArbWasm` precompile will revert.
-    /// Internally the Stylus VM forces calls to this hostio whenever new WASM pages are allocated.
-    /// Calls made voluntarily will unproductively consume gas.
-    fn pay_for_memory_grow(&self, pages: u16);
-}
-
 /// Provides access to transaction details of a Stylus contract.
 pub trait MessageAccess {
     /// Gets the address of the account that called the program. For normal L2-to-L2 transactions
@@ -405,33 +401,11 @@ pub trait MeteringAccess {
     ///
     /// [`GAS`]: https://www.evm.codes/#5a
     fn evm_gas_left(&self) -> u64;
-    /// Gets the amount of ink remaining after paying for the cost of this hostio. The semantics
-    /// are equivalent to that of the EVM's [`GAS`] opcode, except the units are in ink. See
-    /// [`Ink and Gas`] for more information on Stylus's compute pricing.
-    ///
-    /// [`GAS`]: https://www.evm.codes/#5a
-    /// [`Ink and Gas`]: https://docs.arbitrum.io/stylus/concepts/gas-metering
-    fn evm_ink_left(&self) -> u64;
     /// Gets the gas price in wei per gas, which on Arbitrum chains equals the basefee. The
     /// semantics are equivalent to that of the EVM's [`GAS_PRICE`] opcode.
     ///
     /// [`GAS_PRICE`]: https://www.evm.codes/#3A
     fn tx_gas_price(&self) -> U256;
-    /// Gets the price of ink in evm gas basis points. See [`Ink and Gas`] for more information on
-    /// Stylus's compute-pricing model.
-    ///
-    /// [`Ink and Gas`]: https://docs.arbitrum.io/stylus/concepts/gas-metering
-    fn tx_ink_price(&self) -> u32;
-
-    /// Computes the units of gas per a specified amount of ink.
-    fn ink_to_gas(&self, ink: u64) -> u64 {
-        ink / self.tx_ink_price() as u64
-    }
-
-    /// Computes the units of ink per a specified amount of gas.
-    fn gas_to_ink(&self, gas: u64) -> u64 {
-        gas.saturating_mul(self.tx_ink_price().into())
-    }
 }
 
 /// Provides access to the ability to emit logs from a Stylus contract.

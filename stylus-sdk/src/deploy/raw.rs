@@ -74,7 +74,7 @@ impl RawDeploy {
     ///
     /// [flush]: crate::storage::StorageCache::flush
     /// [clear]: crate::storage::StorageCache::clear
-    pub unsafe fn deploy(self, code: &[u8], endowment: U256) -> Result<Address, Vec<u8>> {
+    pub unsafe fn deploy(self, value: U256, code: &[u8], data: &[u8]) -> Result<Address, Vec<u8>> {
         #[cfg(feature = "reentrant")]
         match self.cache_policy {
             CachePolicy::Clear => StorageCache::clear(),
@@ -85,21 +85,25 @@ impl RawDeploy {
         let mut contract = Address::default();
         let mut revert_data_len: usize = 0;
 
-        let endowment: B256 = endowment.into();
+        let value: B256 = value.into();
         if let Some(salt) = self.salt {
             hostio::create2(
+                value.as_ptr(),
                 code.as_ptr(),
                 code.len(),
-                endowment.as_ptr(),
+                data.as_ptr(),
+                data.len(),
                 salt.as_ptr(),
                 contract.as_mut_ptr(),
                 &mut revert_data_len as *mut _,
             );
         } else {
             hostio::create1(
+                value.as_ptr(),
                 code.as_ptr(),
                 code.len(),
-                endowment.as_ptr(),
+                data.as_ptr(),
+                data.len(),
                 contract.as_mut_ptr(),
                 &mut revert_data_len as *mut _,
             );
