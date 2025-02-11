@@ -446,14 +446,14 @@ pub unsafe fn create1(
     contract: *mut u8,
     revert_data_len: *mut usize,
 ) {
-    let zero_u128 = [0u8; 16];
+    let zero_u256 = [0u8; 32];
     let result = createContract(
         value,
         code,
         code_len as u32,
         data,
         data_len as u32,
-        zero_u128.as_ptr(),
+        zero_u256.as_ptr(),
         0,
         contract,
     );
