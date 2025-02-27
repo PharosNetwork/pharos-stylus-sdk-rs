@@ -14,11 +14,17 @@
 //! let hash = crypto::keccak(&preimage);
 //! ```
 
+use crate::hostio;
 use alloy_primitives::B256;
 
 /// Efficiently computes the [`keccak256`] hash of the given preimage.
 ///
 /// [`keccak256`]: https://en.wikipedia.org/wiki/SHA-3
 pub fn keccak<T: AsRef<[u8]>>(bytes: T) -> B256 {
-    alloy_primitives::keccak256(bytes)
+    let mut output = B256::ZERO;
+    let input = bytes.as_ref();
+    unsafe {
+        hostio::native_keccak256(input.as_ptr(), input.len(), output.as_mut_ptr());
+    }
+    output
 }
